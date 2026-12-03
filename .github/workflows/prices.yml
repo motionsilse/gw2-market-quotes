@@ -1,0 +1,54 @@
+name: Refresh market prices
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: market-prices
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: collect
+        run: python3 -u collect.py
+      - id: upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+          retention-days: 1
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Measure the published page during the 24-hour pilot
+        if: always() && !cancelled()
+        env:
+          DEPLOYED: ${{ steps.deploy.outcome }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git pull --ff-only origin main
+          if python3 pilot.py; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- pilot/
+            if ! git diff --cached --quiet; then
+              git commit -m "Record price pilot observation for run $GITHUB_RUN_ID"
+              git push origin HEAD:main
+            fi
+          else
+            exit 1
+          fi
