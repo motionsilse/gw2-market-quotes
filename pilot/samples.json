@@ -21,5 +21,29 @@
   "feedTransferBytes": 0,
   "lagSeconds": null,
   "artifactBytes": 296192
+ },
+ {
+  "time": "2026-12-03T03:55:18.265+00:00",
+  "run": "47031070945",
+  "trigger": "workflow_dispatch",
+  "status": "visible",
+  "requests": 142,
+  "apiBodyBytes": 578214,
+  "retries": 0,
+  "schema": 1,
+  "started": "2026-12-03T03:53:34+00:00",
+  "at": "2026-12-03T03:55:10+00:00",
+  "rows": 28009,
+  "sha256": "8eb10c399cba18b777701d19a4c90f92d624870e74169c0d4570ddd9c6d050c8",
+  "bytes": 752305,
+  "payloadGzipBytes": 297966,
+  "publishedInputBytes": 752618,
+  "expectedBatches": 141,
+  "probeStarted": "2026-12-03T03:55:34.566+00:00",
+  "checkedAt": "2026-12-03T03:55:35.967+00:00",
+  "checkedRows": 3,
+  "feedTransferBytes": 302545,
+  "lagSeconds": 25.97,
+  "artifactBytes": 296079
  }
 ]
