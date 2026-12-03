@@ -1,0 +1,25 @@
+[
+ {
+  "time": "2026-12-03T03:48:31.862+00:00",
+  "run": "47030186672",
+  "status": "not-visible-within-probe",
+  "requests": 142,
+  "apiBodyBytes": 578164,
+  "retries": 0,
+  "schema": 1,
+  "started": "2026-12-03T03:46:32+00:00",
+  "at": "2026-12-03T03:48:23+00:00",
+  "rows": 28009,
+  "sha256": "08e3d573ce619a48909966a249cf2f1bf2523bf7602f1b188db5cccc3b70255b",
+  "bytes": 752306,
+  "payloadGzipBytes": 297990,
+  "publishedInputBytes": 752619,
+  "expectedBatches": 141,
+  "probeStarted": "2026-12-03T03:48:40.295+00:00",
+  "checkedAt": "2026-12-03T03:50:36.205+00:00",
+  "checkedRows": 0,
+  "feedTransferBytes": 0,
+  "lagSeconds": null,
+  "artifactBytes": 296192
+ }
+]
