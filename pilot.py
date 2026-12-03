@@ -108,10 +108,16 @@ def report(records, first, finished):
 
     times = sorted(r["at"] for r in samples if "at" in r)
     gaps = [elapsed(a, b)/60 for a, b in zip(times, times[1:])]
-    lines = ["# 거래소 가격 24시간 실측", "", f"상태 · {'완료' if finished else ('측정 중' if first else '첫 화면 확인 대기')}",
-             f"시작(UTC) · {first or '—'}", f"최근 확인(UTC) · {records[-1]['time']}", "",
+    def korea(value):
+        return datetime.fromisoformat(value).astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S")
+
+    end = (datetime.fromisoformat(first) + timedelta(days=1)).isoformat() if first else None
+    lines = ["# 거래소 가격 24시간 실측", "", f"상태 · {'완료' if finished else ('측정 중' if first else '첫 화면 확인 대기')}", "",
+             f"측정 기간(한국시간) · {korea(first)+' ~ '+korea(end) if first else '—'}", "",
+             f"최근 표본(한국시간) · {korea(records[-1]['time'])}", "",
              "| 측정 항목 | 결과 |", "|---|---:|",
              f"| 실제 실행 / 가격 표시 확인 | {len(samples)} / {len(shown)} |",
+             f"| 예약 실행 / 수동 실행 | {sum(r.get('trigger')=='schedule' for r in samples)} / {sum(r.get('trigger')=='workflow_dispatch' for r in samples)} |",
              f"| 수집 간격 중앙값 / 95백분위 / 최대 (분) | {quantiles(gaps)} |",
              f"| 수집 완료 → Chrome 가격 일치 중앙값 / 95백분위 / 최대 (초) | {quantiles([r['lagSeconds'] for r in shown])} |",
              f"| GW2 API 요청 / 재시도 | {total('requests')} / {total('retries')} |",
@@ -133,7 +139,8 @@ def main():
     if cutoff and datetime.now(UTC) >= cutoff:
         (DIR / "README.md").write_text(report(history, first, True), encoding="utf-8")
         return
-    record = {"time": stamp(), "run": os.environ["GITHUB_RUN_ID"], "status": "deploy-" + os.environ["DEPLOYED"]}
+    record = {"time": stamp(), "run": os.environ["GITHUB_RUN_ID"], "trigger": os.environ["GITHUB_EVENT_NAME"],
+              "status": "deploy-" + os.environ["DEPLOYED"]}
     if Path("collection.json").exists():
         stats = json.loads(Path("collection.json").read_bytes())
         record.update(stats)
