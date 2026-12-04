@@ -1,54 +1,59 @@
 name: Refresh market prices
+run-name: ${{ inputs.previous_run && format('Automatic refresh after run {0}', inputs.previous_run) || format('Refresh market prices ({0})', github.event_name) }}
 on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      previous_run:
+        description: Previous timer run (leave empty to start manually)
+        required: false
 concurrency:
-  group: market-prices
+  group: market-prices-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   prices:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     permissions:
-      contents: write
+      contents: read
       pages: write
       id-token: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
-      - id: collect
-        run: python3 -u collect.py
-      - id: upload
-        uses: actions/upload-pages-artifact@v3
+          persist-credentials: false
+      - run: python3 -m unittest discover
+      - run: python3 -u collect.py
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: public
           retention-days: 1
       - id: deploy
         uses: actions/deploy-pages@v4
-      - name: Measure the published page during the 24-hour pilot
-        if: always() && !cancelled()
+      - name: Verify the public manifest and prices match this collection
+        run: python3 -u verify.py
+  next:
+    name: Start the next observation after 15 minutes
+    if: github.ref == 'refs/heads/main'
+    environment: quote-interval
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch one successor after the environment wait
         env:
-          DEPLOYED: ${{ steps.deploy.outcome }}
-          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          git pull --ff-only origin main
-          if python3 pilot.py; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add -- pilot/
-            if ! git diff --cached --quiet; then
-              git commit -m "Record price pilot observation for run $GITHUB_RUN_ID"
-              git push origin HEAD:main
-            fi
-          else
-            exit 1
-          fi
+          set -euo pipefail
+          # Fail closed if the environment is ever deleted or its timer removed.
+          rule=$(gh api "repos/$GITHUB_REPOSITORY/environments/quote-interval" --jq '.protection_rules[] | select(.type == "wait_timer") | .wait_timer')
+          [[ "$rule" == 15 ]]
+          gh workflow run prices.yml --repo "$GITHUB_REPOSITORY" --ref main -f previous_run="$GITHUB_RUN_ID"
