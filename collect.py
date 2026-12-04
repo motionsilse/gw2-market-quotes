@@ -5,7 +5,9 @@ import json
 import math
 import os
 import time
+import zlib
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -36,7 +38,8 @@ def collect(output):
                     if response.headers.get("Content-Encoding") == "gzip":
                         body = gzip.decompress(body)
                     return json.loads(body)
-            except (HTTPError, URLError, TimeoutError) as error:
+            except (URLError, TimeoutError, ConnectionError, IncompleteRead, EOFError,
+                    gzip.BadGzipFile, zlib.error, UnicodeDecodeError, json.JSONDecodeError) as error:
                 if isinstance(error, HTTPError) and error.code not in (408, 429, 500, 502, 503, 504):
                     raise
                 if attempt == 3:

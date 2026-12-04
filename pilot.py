@@ -112,7 +112,9 @@ def report(records, first, finished):
         return datetime.fromisoformat(value).astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M:%S")
 
     end = (datetime.fromisoformat(first) + timedelta(days=1)).isoformat() if first else None
-    lines = ["# 거래소 가격 24시간 실측", "", f"상태 · {'완료' if finished else ('측정 중' if first else '첫 화면 확인 대기')}", "",
+    scheduled = sum(r.get("trigger") == "schedule" for r in samples)
+    status = f"측정 종료 · 24시간 예약 실행 {scheduled}회 / 목표 96회" if finished else ("측정 중" if first else "첫 화면 확인 대기")
+    lines = ["# 거래소 가격 24시간 실측", "", status, "",
              f"측정 기간(한국시간) · {korea(first)+' ~ '+korea(end) if first else '—'}", "",
              f"최근 표본(한국시간) · {korea(records[-1]['time'])}", "",
              "| 측정 항목 | 결과 |", "|---|---:|",

@@ -2,6 +2,7 @@
 import hashlib
 import json
 import time
+from http.client import IncompleteRead
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import urlopen
@@ -29,7 +30,7 @@ def verify():
                     expected, actual, fetch("quotes.json?v=" + expected["sha256"])):
                 print(f"Verified {expected['rows']} public quotes at {expected['at']} ({expected['sha256']})")
                 return
-        except (URLError, TimeoutError, ValueError) as error:
+        except (URLError, TimeoutError, ConnectionError, IncompleteRead, ValueError) as error:
             print(f"Publication check will retry: {error}")
         if time.monotonic() >= deadline:
             raise RuntimeError(f"Public feed did not match {expected['at']}")
